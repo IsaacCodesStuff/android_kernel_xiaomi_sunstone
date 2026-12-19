@@ -444,6 +444,7 @@ void ext4_evict_ea_inode(struct inode *inode)
 	}
 }
 
+
 static int
 ext4_xattr_inode_verify_hashes(struct inode *ea_inode,
 			       struct ext4_xattr_entry *entry, void *buffer,
@@ -2636,6 +2637,7 @@ static int ext4_xattr_move_to_block(handle_t *handle, struct inode *inode,
 
 out:
 	kfree(b_entry_name);
+
 	if (needs_kvfree && buffer)
 		kvfree(buffer);
 	if (is)

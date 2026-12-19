@@ -80,6 +80,7 @@ endchoice
 
 config IMA_DEFAULT_TEMPLATE
 	string
+
 	default "ima-ng" if IMA_NG_TEMPLATE
 	default "ima-sig" if IMA_SIG_TEMPLATE
 

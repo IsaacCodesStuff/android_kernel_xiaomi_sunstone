@@ -417,6 +417,7 @@ static void xenvif_get_requests(struct xenvif_queue *queue,
 		cop->flags = GNTCOPY_source_gref;
 
 		index = pending_index(queue->pending_cons);
+
 		pending_idx = queue->pending_ring[index];
 		callback_param(queue, pending_idx).ctx = NULL;
 		copy_pending_idx(skb, copy_count(skb)) = pending_idx;

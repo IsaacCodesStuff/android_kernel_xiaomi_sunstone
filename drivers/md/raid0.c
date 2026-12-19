@@ -300,7 +300,6 @@ static int create_strip_zones(struct mddev *mddev, struct r0conf **private_conf)
 						      zone->nb_dev);
 		}
 	}
-
 	pr_debug("md/raid0:%s: done.\n", mdname(mddev));
 	*private_conf = conf;
 

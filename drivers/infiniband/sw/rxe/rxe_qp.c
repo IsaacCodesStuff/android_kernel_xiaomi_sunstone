@@ -323,6 +323,7 @@ static int rxe_qp_init_resp(struct rxe_dev *rxe, struct rxe_qp *qp,
 			return err;
 		}
 	}
+	skb_queue_head_init(&qp->resp_pkts);
 
 	rxe_init_task(&qp->resp.task, qp, rxe_responder);
 

@@ -149,6 +149,7 @@
 						 * Not susceptible to Post-Barrier
 						 * Return Stack Buffer Predictions.
 						 */
+
 #define ARCH_CAP_GDS_CTRL		BIT(25)	/*
 						 * CPU is vulnerable to Gather
 						 * Data Sampling (GDS) and

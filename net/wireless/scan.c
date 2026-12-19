@@ -324,6 +324,7 @@ static size_t cfg80211_gen_new_ie(const u8 *ie, size_t ielen,
 							   new_ie_len))
 				return 0;
 
+
 			sub = cfg80211_find_elem_match(id,
 						       sub->data + sub->datalen,
 						       subie_len + subie -

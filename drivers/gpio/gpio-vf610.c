@@ -126,7 +126,7 @@ static int vf610_gpio_direction_output(struct gpio_chip *chip, unsigned gpio,
 	struct vf610_gpio_port *port = gpiochip_get_data(chip);
 	unsigned long mask = BIT(gpio);
 	u32 val;
-
+  
 	vf610_gpio_set(chip, gpio, value);
 
 	if (port->sdata && port->sdata->have_paddr) {

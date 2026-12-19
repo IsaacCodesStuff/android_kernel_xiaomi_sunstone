@@ -538,6 +538,14 @@ static void binder_wakeup_poll_threads_ilocked(struct binder_proc *proc,
 		thread = rb_entry(n, struct binder_thread, rb_node);
 		if (thread->looper & BINDER_LOOPER_STATE_POLL &&
 		    binder_available_for_proc_work_ilocked(thread)) {
+#ifdef CONFIG_SCHED_WALT
+			if (thread->task && current->signal &&
+				(current->signal->oom_score_adj == 0) &&
+				((current->prio < DEFAULT_PRIO) ||
+					(thread->task->group_leader->prio < MAX_RT_PRIO)))
+				thread->task->wts.low_latency |=
+						WALT_LOW_LATENCY_BINDER;
+#endif
 			if (sync)
 				wake_up_interruptible_sync(&thread->wait);
 			else
@@ -597,6 +605,14 @@ static void binder_wakeup_thread_ilocked(struct binder_proc *proc,
 	assert_spin_locked(&proc->inner_lock);
 
 	if (thread) {
+#ifdef CONFIG_SCHED_WALT
+		if (thread->task && current->signal &&
+			(current->signal->oom_score_adj == 0) &&
+			((current->prio < DEFAULT_PRIO) ||
+				(thread->task->group_leader->prio < MAX_RT_PRIO)))
+			thread->task->wts.low_latency |=
+					WALT_LOW_LATENCY_BINDER;
+#endif
 		if (sync)
 			wake_up_interruptible_sync(&thread->wait);
 		else
@@ -756,10 +772,23 @@ static void binder_restore_priority(struct binder_thread *thread,
 	binder_do_set_priority(thread, desired, /* verify = */ false);
 }
 
+static bool is_home_systemui_task(struct binder_transaction *t) {
+	if (t && t->from && t->from->task && (!(t->flags & TF_ONE_WAY)) &&
+		is_rt_policy(t->from->task->policy) && (t->from->task->pid == t->from->task->tgid) &&
+		((strncmp(t->from->task->comm, "com.miui.home", strlen("com.miui.home")) == 0) ||
+		(strncmp(t->from->task->comm, "ndroid.systemui", strlen("ndroid.systemui")) == 0))) {
+		return true;
+	}
+	return false;
+}
+
 static void binder_transaction_priority(struct binder_thread *thread,
 					struct binder_transaction *t,
 					struct binder_node *node)
 {
+	struct binder_priority desired_m={0};
+	unsigned int policy=0;
+	struct sched_param params;
 	struct task_struct *task = thread->task;
 	struct binder_priority desired = t->priority;
 	const struct binder_priority node_prio = {
@@ -811,6 +840,17 @@ static void binder_transaction_priority(struct binder_thread *thread,
 
 	binder_set_priority(thread, &desired);
 	trace_android_vh_binder_set_priority(t, task);
+
+	if (is_home_systemui_task(t)){
+		desired_m.sched_policy = SCHED_FIFO;
+		desired_m.prio = 98;
+		policy = desired_m.sched_policy;
+	}
+	if (is_rt_policy(policy) && task->policy != policy) {
+		params.sched_priority = to_userspace_prio(policy, desired_m.prio);
+		sched_setscheduler_nocheck(task, policy | SCHED_RESET_ON_FORK, &params);
+	}
+
 }
 
 static struct binder_node *binder_get_node_ilocked(struct binder_proc *proc,
@@ -5001,6 +5041,11 @@ retry:
 		ptr += trsize;
 
 		trace_binder_transaction_received(t);
+#ifdef CONFIG_SCHED_WALT
+		if (current->wts.low_latency & WALT_LOW_LATENCY_BINDER)
+			thread->task->wts.low_latency &=
+						~WALT_LOW_LATENCY_BINDER;
+#endif
 		binder_stat_br(proc, thread, cmd);
 		binder_debug(BINDER_DEBUG_TRANSACTION,
 			     "%d:%d %s %d %d:%d, cmd %d size %zd-%zd ptr %016llx-%016llx\n",
